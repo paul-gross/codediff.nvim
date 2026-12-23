@@ -703,6 +703,9 @@ function M.show_single_file(tabpage, file_path, opts)
 
   lifecycle.update_buffers(tabpage, orig_bufnr, mod_bufnr)
   lifecycle.update_paths(tabpage, original_path, modified_path)
+  if opts.git_root then
+    lifecycle.update_git_root(tabpage, opts.git_root)
+  end
   lifecycle.update_revisions(tabpage, original_revision, modified_revision)
   lifecycle.update_diff_result(tabpage, { changes = {}, moves = {} })
 

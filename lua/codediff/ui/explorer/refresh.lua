@@ -354,6 +354,8 @@ function M.refresh(explorer)
             old_path = found_file.old_path,
             status = found_file.status,
             git_root = found_file.git_root or explorer.git_root,
+            base_revision = found_file.base_revision,
+            target_revision = found_file.target_revision,
             group = found_group,
           }, { no_jump = true })
         else

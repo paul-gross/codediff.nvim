@@ -872,6 +872,9 @@ local function show_single_file(tabpage, opts)
 
     lifecycle.update_buffers(tabpage, orig_bufnr, mod_bufnr)
     lifecycle.update_paths(tabpage, opts.original_path or "", opts.modified_path or "")
+    if opts.load_git_root then
+      lifecycle.update_git_root(tabpage, opts.load_git_root)
+    end
     lifecycle.update_revisions(tabpage, opts.original_revision, opts.modified_revision)
     lifecycle.update_diff_result(tabpage, { changes = {}, moves = {} })
 
