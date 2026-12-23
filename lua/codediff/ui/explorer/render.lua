@@ -369,11 +369,9 @@ function M.create(status_result, git_root, tabpage, width, base_revision, target
 
     -- Check if this exact diff is already being displayed
     -- Same file can have different diffs (staged vs HEAD, working vs staged)
-    -- Note: the original-path-equals-file_path branch is gated on the session's
-    -- git_root (from get_git_context), which is nil for multi-repo sessions. That
-    -- gate is what prevents a same-relpath file in another repo from being falsely
-    -- deduped as "already showing". Do not start recording a git_root on multi-repo
-    -- sessions without also scoping this comparison by the per-entry git_root.
+    -- Relative paths only match within the entry's own repo: in a multi-repo session
+    -- another repo may hold a file at the same relative path. Every view shown under a
+    -- relative path records its git_root; the others go by absolute path.
     local session = lifecycle.get_session(tabpage)
     if session then
       local sess_op, sess_mp = lifecycle.get_paths(tabpage)
@@ -382,7 +380,7 @@ function M.create(status_result, git_root, tabpage, width, base_revision, target
       local sess_mr = sess_ctx and sess_ctx.modified_revision
       local sess_or = sess_ctx and sess_ctx.original_revision
       local sess_gr = sess_ctx and sess_ctx.git_root
-      local is_same_file = (sess_mp == abs_path or sess_mp == file_path or (sess_gr and sess_op == file_path))
+      local is_same_file = sess_mp == abs_path or (sess_gr == root and (sess_mp == file_path or sess_op == file_path))
 
       if is_same_file and not opts.force then
         -- Conflict mode: skip if already showing the same conflict file
@@ -590,7 +588,8 @@ function M.create(status_result, git_root, tabpage, width, base_revision, target
       if node_type == "group" or node_type == "directory" then
         return
       end
-      if explorer.current_file_path == node.data.path and explorer.current_file_group == node.data.group then
+      local is_current = explorer.current_file_path == node.data.path and explorer.current_file_group == node.data.group and explorer.current_file_git_root == node.data.git_root
+      if is_current then
         return
       end
       explorer.on_file_select(node.data)
@@ -661,6 +660,8 @@ function M.create(status_result, git_root, tabpage, width, base_revision, target
         old_path = initial_file.old_path,
         status = initial_file.status,
         git_root = initial_file.git_root or git_root,
+        base_revision = initial_file.base_revision,
+        target_revision = initial_file.target_revision,
         group = initial_file_group,
       })
     end)

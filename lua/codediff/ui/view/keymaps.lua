@@ -405,6 +405,19 @@ function M.setup_all_keymaps(tabpage, original_bufnr, modified_bufnr, is_explore
     return table.concat(parts, "\n") .. "\n"
   end
 
+  -- Helper: Whether the file on show was selected from a diff of two commits.
+  -- The session's modified_revision cannot tell for a deleted file: it is nil there,
+  -- as it is for the working tree.
+  local function is_committed_selection()
+    local explorer = lifecycle.get_explorer(tabpage)
+    if not explorer then
+      return false
+    end
+    local selection = explorer.current_selection
+    local target = selection and selection.target_revision or explorer.target_revision
+    return target ~= nil and target ~= "WORKING"
+  end
+
   -- Helper: Stage hunk under cursor to git index
   local function stage_hunk()
     local ctx = lifecycle.get_git_context(tabpage)
@@ -414,7 +427,7 @@ function M.setup_all_keymaps(tabpage, original_bufnr, modified_bufnr, is_explore
     end
 
     -- Only allow staging from unstaged views (working tree changes)
-    if ctx.modified_revision ~= nil then
+    if ctx.modified_revision ~= nil or is_committed_selection() then
       vim.notify("Stage only works on unstaged changes", vim.log.levels.WARN)
       return
     end
@@ -513,7 +526,7 @@ function M.setup_all_keymaps(tabpage, original_bufnr, modified_bufnr, is_explore
     end
 
     -- Only allow discarding in unstaged views (working tree changes)
-    if ctx.modified_revision ~= nil then
+    if ctx.modified_revision ~= nil or is_committed_selection() then
       vim.notify("Discard only works on unstaged changes (working tree)", vim.log.levels.WARN)
       return
     end
